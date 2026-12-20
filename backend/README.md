@@ -40,3 +40,20 @@ DATABASE_URL overrides the application connection. TEST_DATABASE_URL overrides t
 Seed before creating the first HR account. The setup script generates a local JWT_SECRET once. The account script prompts for an email and a password of at least 15 characters. Run it once per account. The seed actor cannot sign in.
 
 Open http://127.0.0.1:8000/docs and use POST /api/v1/auth/login with the email and password. Paste the returned access_token into Authorize. GET /api/v1/auth/me returns the account ID and email. POST /api/v1/auth/logout revokes that session. Reusing its token should return HTTP 401. Sessions expire after 30 minutes.
+
+## Employee directory
+
+Authorize in Swagger before calling /api/v1/employees. POST creates the profile and salary in a single transaction. For example, after loading the demo rates, use this JSON with a unique code and email.
+
+```json
+{
+  "code": "AC42", "name": "Sam Lee", "email": "sam@example.org",
+  "country": "India", "department": "Engineering", "job_title": "Developer",
+  "level": "Senior", "joining_date": "2024-01-01",
+  "annual_salary": "1000000.00", "currency": "INR"
+}
+```
+
+GET /api/v1/employees?country=India&is_active=true&sort_by=salary_usd&direction=desc&page=1&page_size=25 lists active employees in India by descending annual pay. Omit is_active to see both statuses. Use search for partial name, code or email matches. Salary range bounds min_salary_usd and max_salary_usd are inclusive. Each result includes the original amount, converted amount and rate date.
+
+Use the numeric id from the response for GET or PATCH /api/v1/employees/{id}. Profile edits support name, email, country, department, job_title and level. PATCH /api/v1/employees/{id}/status with {"is_active":false} deactivates the record while preserving salary history. Send true to reactivate.

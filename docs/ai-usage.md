@@ -46,3 +46,9 @@ The lockfile check, Ruff lint and formatting checks passed. With warnings treate
 Codex wrote the endpoint tests first and confirmed that the authentication module was missing. PyPI was unreachable and Argon2 was unavailable locally. The implementation uses Python scrypt with random salts and a versioned hash format. PyJWT signs 30-minute bearer tokens. The active session lookup adds a database read but allows immediate logout without retaining raw tokens.
 
 The login, identity, logout, invalid credential, audit account and expired token checks passed on SQLite. The full local run had 14 passes and one skipped PostgreSQL test. Ruff, lockfile validation and offline migration SQL generation passed. The live database connection timed out, so revision 0002 still needs verification on PostgreSQL.
+
+## Phase 3B | Employee management
+
+Codex wrote API tests before adding routes. The first request returned 404 instead of the expected 401. All five operations now require an active HR session. A database trigger forced salary insertion to fail in a SQLite test, verifying that the employee insert rolled back. The directory selects the latest applicable salary and uses employee ID to break sorting ties.
+
+A SQLite run with 10,000 employees and 15,000 salary entries returned 10,000 distinct directory records and 9,500 active records. The test suite passed 20 tests with warnings treated as errors. The opt-in PostgreSQL test now also checks directory totals and salary sorting and was skipped in this run.

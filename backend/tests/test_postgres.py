@@ -2,8 +2,11 @@ from uuid import uuid4
 
 import pytest
 from sqlalchemy import create_engine, func, inspect, select
+from sqlalchemy.orm import Session
 
 from app.db import Settings
+from app.employee_schemas import DirectoryQuery
+from app.employees import directory
 from app.models import Employee, Salary
 from scripts.seed import seed
 
@@ -33,6 +36,12 @@ def test_migrate_seed_and_downgrade():
         assert not seed(connection)
         assert connection.scalar(select(func.count()).select_from(Employee)) == 10_000
         assert connection.scalar(select(func.count()).select_from(Salary)) == 15_000
+        with Session(connection) as db:
+            page = directory(db, DirectoryQuery(is_active=True, sort_by="salary_usd"))
+            assert page.total == 9500
+            assert len(page.items) == 25
+            amounts = [item.salary_usd for item in page.items]
+            assert amounts == sorted(amounts)
         command.downgrade(config, "base")
         assert inspect(connection).get_table_names(schema=schema) == ["alembic_version"]
     engine.dispose()

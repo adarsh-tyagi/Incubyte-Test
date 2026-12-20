@@ -8,3 +8,6 @@ __pycache__/
 .ruff_cache/
 *.pyc
 .coverage
+node_modules/
+frontend/dist/
+frontend/.npm-cache/

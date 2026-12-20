@@ -1,4 +1,8 @@
+from pathlib import Path
+
 from fastapi import FastAPI
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 
 from app.auth import router
 from app.employees import router as employee_router
@@ -16,3 +20,12 @@ app.include_router(salary_router)
 def health() -> dict[str, str]:
     """Process liveness, independent of database availability."""
     return {"status": "ok"}
+
+
+frontend = Path(__file__).resolve().parents[2] / "frontend" / "dist"
+if (frontend / "index.html").is_file():
+    app.mount("/assets", StaticFiles(directory=frontend), name="frontend")
+
+    @app.get("/", include_in_schema=False)
+    def home() -> FileResponse:
+        return FileResponse(frontend / "index.html")

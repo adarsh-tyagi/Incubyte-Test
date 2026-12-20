@@ -82,3 +82,20 @@ The opt-in PostgreSQL suite now includes a two-connection test. It commits synth
 GET /api/v1/analytics/dashboard?country=India&department=Engineering returns a single active-employee snapshot. Optional filters are country, department, job_title and level. Summary and group metrics use annual USD base pay. Each band includes its lower limit and excludes its upper limit. A null upper limit means no cap. Empty selections have zero payroll and no median. The rate date identifies the synthetic USD conversion snapshot.
 
 GET /api/v1/employees/export?is_active=true downloads a UTF-8 CSV. It accepts directory filters and sorting and includes every matching row regardless of pagination. Omitting is_active includes inactive employees. For payroll reconciliation apply the same filters as the dashboard, include only active employees, sum salary_usd and then round the total to cents. Text that could trigger spreadsheet formulas is prefixed with an apostrophe.
+
+## Run the PayScope interface
+
+Build before starting FastAPI. In Windows CMD from the assessment root, with Node.js 18 or newer and the backend set up as described above, run
+
+```cmd
+cd frontend
+npm install
+npm test
+npm run build
+cd ..\backend
+uv run uvicorn app.main:app --reload
+```
+
+Open http://127.0.0.1:8000/ and sign in with an HR account. The API and UI share an origin. FastAPI checks for frontend/dist at startup. Rebuild after frontend changes and restart the server if it was running before the initial build. The API docs remain at /docs.
+
+The token lives in browser memory. Refreshing the page requires signing in again. Use Sign out to revoke the active session. The dashboard uses active employees only. Directory exports include all matching statuses and pages. Summary cards round to whole dollars, while group tables show cents.

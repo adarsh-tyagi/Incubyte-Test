@@ -57,3 +57,22 @@ Authorize in Swagger before calling /api/v1/employees. POST creates the profile 
 GET /api/v1/employees?country=India&is_active=true&sort_by=salary_usd&direction=desc&page=1&page_size=25 lists active employees in India by descending annual pay. Omit is_active to see both statuses. Use search for partial name, code or email matches. Salary range bounds min_salary_usd and max_salary_usd are inclusive. Each result includes the original amount, converted amount and rate date.
 
 Use the numeric id from the response for GET or PATCH /api/v1/employees/{id}. Profile edits support name, email, country, department, job_title and level. PATCH /api/v1/employees/{id}/status with {"is_active":false} deactivates the record while preserving salary history. Send true to reactivate.
+
+## Salary revisions
+
+GET /api/v1/employees/{employee_id}/salaries returns history newest first. The first salary has no prior amount or percentage. Each later entry shows the signed percentage change rounded to two decimal places.
+
+Read current_salary_id from the employee profile and use it as expected_salary_id in POST /api/v1/employees/{employee_id}/salaries. Replace the example ID and choose a date after the current salary date and no later than today in UTC.
+
+```json
+{
+  "expected_salary_id": 42,
+  "annual_salary": "55000.00",
+  "effective_date": "2026-01-01",
+  "reason": "Annual review"
+}
+```
+
+The API inherits currency and records the signed-in HR user. A 409 means HR must check the employee status and reload the current salary before deciding whether to resubmit. Do not automatically retry a stale edit.
+
+The opt-in PostgreSQL suite now includes a two-connection test. It commits synthetic records in a uniquely named test schema and removes the test tables and schema afterward. Use a disposable test database with schema creation privileges.

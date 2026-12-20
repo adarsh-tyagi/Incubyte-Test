@@ -52,3 +52,9 @@ The login, identity, logout, invalid credential, audit account and expired token
 Codex wrote API tests before adding routes. The first request returned 404 instead of the expected 401. All five operations now require an active HR session. A database trigger forced salary insertion to fail in a SQLite test, verifying that the employee insert rolled back. The directory selects the latest applicable salary and uses employee ID to break sorting ties.
 
 A SQLite run with 10,000 employees and 15,000 salary entries returned 10,000 distinct directory records and 9,500 active records. The test suite passed 20 tests with warnings treated as errors. The opt-in PostgreSQL test now also checks directory totals and salary sorting and was skipped in this run.
+
+## Phase 3C | Salary revisions
+
+The first test exposed a missing current salary ID on employee responses. Codex added it so a revision can identify exactly which salary HR reviewed. A PostgreSQL employee row lock serializes revisions, and the ID check rejects stale requests even when their proposed dates differ. Percentage changes are computed from the original amounts.
+
+All 13 salary API cases passed locally, including a decrease, stale submission, inactive employee, invalid dates and attempts to override currency or actor. The complete run passed 33 tests with warnings treated as errors. PostgreSQL connectivity timed out. The migration test and new two-writer test remain unverified in this session.

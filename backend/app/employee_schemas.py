@@ -66,6 +66,7 @@ class StatusUpdate(Input):
 
 
 class EmployeeView(Profile):
+    current_salary_id: int
     id: int
     code: str
     joining_date: date

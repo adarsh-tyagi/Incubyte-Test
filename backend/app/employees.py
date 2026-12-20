@@ -34,6 +34,7 @@ def current_employees():
     return (
         select(
             *Employee.__table__.columns,
+            Salary.id.label("current_salary_id"),
             Salary.currency,
             Salary.amount.label("annual_salary"),
             usd.label("salary_usd"),

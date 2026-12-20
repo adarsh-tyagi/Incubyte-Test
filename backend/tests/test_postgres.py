@@ -1,17 +1,24 @@
+from concurrent.futures import ThreadPoolExecutor
+from datetime import date
+from threading import Barrier
 from uuid import uuid4
 
 import pytest
+from fastapi import HTTPException
 from sqlalchemy import create_engine, func, inspect, select
 from sqlalchemy.orm import Session
+from sqlalchemy.schema import CreateSchema, DropSchema
 
 from app.db import Settings
 from app.employee_schemas import DirectoryQuery
 from app.employees import directory
-from app.models import Employee, Salary
+from app.models import Base, Employee, Salary
+from app.salaries import Revision, revise
 from scripts.seed import seed
 
 
-def test_migrate_seed_and_downgrade():
+@pytest.fixture
+def postgres_url():
     settings = Settings()
     if settings.test_database_url:
         url = settings.test_database_url.get_secret_value()
@@ -20,10 +27,14 @@ def test_migrate_seed_and_downgrade():
     else:
         pytest.skip("Set RUN_LOCAL_POSTGRES_TESTS=true or TEST_DATABASE_URL")
 
+    return url
+
+
+def test_migrate_seed_and_downgrade(postgres_url):
     from alembic import command
     from alembic.config import Config
 
-    engine = create_engine(url)
+    engine = create_engine(postgres_url)
     schema = f"test_{uuid4().hex}"
     with engine.connect() as connection:
         # Closing the connection rolls back the outer transaction, including the schema.
@@ -45,3 +56,43 @@ def test_migrate_seed_and_downgrade():
         command.downgrade(config, "base")
         assert inspect(connection).get_table_names(schema=schema) == ["alembic_version"]
     engine.dispose()
+
+
+def test_concurrent_salary_revisions(postgres_url):
+    # Two independent connections must see the same committed fixture.
+    schema = f"salary_test_{uuid4().hex}"
+    engine = create_engine(postgres_url, execution_options={"schema_translate_map": {None: schema}})
+    with engine.begin() as conn:
+        conn.execute(CreateSchema(schema))
+        Base.metadata.create_all(conn)
+        seed(conn, count=1)
+        original = conn.scalar(select(Salary.id))
+
+    start = Barrier(2, timeout=10)
+
+    def submit(amount):
+        data = Revision(
+            expected_salary_id=original,
+            annual_salary=amount,
+            reason="Review",
+            effective_date=date(2026, 1, 1),
+        )
+        with Session(engine) as db:
+            db.connection().exec_driver_sql("SET LOCAL lock_timeout = '5s'")
+            start.wait()
+            try:
+                revise(db, 1, data, 1)
+            except HTTPException as exc:
+                return exc.status_code
+            return 201
+
+    try:
+        with ThreadPoolExecutor(max_workers=2) as workers:
+            assert sorted(workers.map(submit, [55000, 60000])) == [201, 409]
+        with engine.connect() as conn:
+            assert conn.scalar(select(func.count()).select_from(Salary)) == 2
+    finally:
+        with engine.begin() as conn:
+            Base.metadata.drop_all(conn)
+            conn.execute(DropSchema(schema))
+        engine.dispose()

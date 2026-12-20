@@ -61,8 +61,7 @@ def detail(db: Session, employee_id: int) -> EmployeeView:
     return EmployeeView.model_validate(row)
 
 
-@router.get("")
-def directory(db: DB, filters: Annotated[DirectoryQuery, Query()]) -> DirectoryPage:
+def filtered_employees(db: Session, filters: DirectoryQuery):
     low, high = filters.min_salary_usd, filters.max_salary_usd
     if low is not None and high is not None and low > high:
         raise HTTPException(422, "Minimum salary exceeds maximum")
@@ -91,12 +90,22 @@ def directory(db: DB, filters: Annotated[DirectoryQuery, Query()]) -> DirectoryP
         stmt = stmt.where(usd >= low)
     if high is not None:
         stmt = stmt.where(usd <= high)
-    total = db.scalar(select(func.count()).select_from(stmt.subquery()))
+    return stmt
+
+
+def ordered_employees(stmt, filters: DirectoryQuery):
     order = usd if filters.sort_by == "salary_usd" else getattr(Employee, filters.sort_by)
     if filters.direction == "desc":
         order = order.desc()
+    return stmt.order_by(order, Employee.id)
+
+
+@router.get("")
+def directory(db: DB, filters: Annotated[DirectoryQuery, Query()]) -> DirectoryPage:
+    stmt = filtered_employees(db, filters)
+    total = db.scalar(select(func.count()).select_from(stmt.subquery()))
     page = (
-        stmt.order_by(order, Employee.id)
+        ordered_employees(stmt, filters)
         .limit(filters.page_size)
         .offset((filters.page - 1) * filters.page_size)
     )

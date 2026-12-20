@@ -13,6 +13,7 @@ from app.db import Settings
 from app.employee_schemas import DirectoryQuery
 from app.employees import directory
 from app.models import Base, Employee, Salary
+from app.reporting import ReportFilters, dashboard, export_employees
 from app.salaries import Revision, revise
 from scripts.seed import seed
 
@@ -53,6 +54,11 @@ def test_migrate_seed_and_downgrade(postgres_url):
             assert len(page.items) == 25
             amounts = [item.salary_usd for item in page.items]
             assert amounts == sorted(amounts)
+            report = dashboard(db, ReportFilters())
+            assert report.summary.headcount == 9500
+            assert sum(b.headcount for b in report.bands) == 9500
+            export = export_employees(db, DirectoryQuery(page_size=1))
+            assert len(export.body.splitlines()) == 10001
         command.downgrade(config, "base")
         assert inspect(connection).get_table_names(schema=schema) == ["alembic_version"]
     engine.dispose()

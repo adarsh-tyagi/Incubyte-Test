@@ -58,3 +58,9 @@ A SQLite run with 10,000 employees and 15,000 salary entries returned 10,000 dis
 The first test exposed a missing current salary ID on employee responses. Codex added it so a revision can identify exactly which salary HR reviewed. A PostgreSQL employee row lock serializes revisions, and the ID check rejects stale requests even when their proposed dates differ. Percentage changes are computed from the original amounts.
 
 All 13 salary API cases passed locally, including a decrease, stale submission, inactive employee, invalid dates and attempts to override currency or actor. The complete run passed 33 tests with warnings treated as errors. PostgreSQL connectivity timed out. The migration test and new two-writer test remain unverified in this session.
+
+## Phase 3D | Analytics and export
+
+The initial dashboard test returned 404. Codex added one dashboard response so all breakdowns share a single population. SQL selects current pay and applies filters. Python computes exact decimal statistics over the selected columns. At 10,000 employees the implementation keeps those values and the generated CSV in memory. Revisit database aggregation and streaming if data volume grows.
+
+The first full export did not reconcile because individual amounts had been rounded. The revised CSV preserves fractional cents. An in-memory SQLite check produced 10,000 unique employee codes. The 9,500 active salaries summed to USD 582,938,549.778, matching dashboard payroll of USD 582,938,549.78 after rounding. A regression test checks the fractional amount. PostgreSQL timed out from the agent session, so live reporting verification is pending.

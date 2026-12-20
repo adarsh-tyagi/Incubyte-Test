@@ -28,13 +28,14 @@ def walkthrough(url, email, password, folder):
             viewport=size, record_video_dir=str(folder), record_video_size=size
         )
         page = context.new_page()
-        page.set_default_timeout(15000)
+        page.set_default_timeout(60000)
+        page.on("response", lambda r: print(r.status, r.url.split("?")[0], flush=True))
         page.goto(url)
         page.locator("[name=email]").fill(email)
         page.locator("[name=password]").fill(password)
         page.wait_for_timeout(1600)
         page.get_by_role("button", name="Sign in").click()
-        expect(page.locator(".cards")).to_contain_text("9,500")
+        expect(page.locator(".cards")).to_contain_text("9,500", timeout=60000)
         page.wait_for_timeout(3500)
         for key, value in [
             ("Country", "India"),
@@ -128,7 +129,7 @@ def main():
             walkthrough(f"http://127.0.0.1:{sock.getsockname()[1]}", email, password, Path(tmp))
         finally:
             server.should_exit = True
-            worker.join(timeout=5)
+            worker.join(timeout=60)
             get_engine().dispose()
 
 

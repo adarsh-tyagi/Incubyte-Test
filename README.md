@@ -1,5 +1,9 @@
 # PayScope
 
+[Open PayScope](https://payscope-incubyte.onrender.com/) · [Watch the 38-second walkthrough](https://drive.google.com/file/d/1RBSk90NptHMN81esTvshrqzB0-7gJtV2/view?usp=drive_link) · [API documentation](https://payscope-incubyte.onrender.com/docs)
+
+Sign in with the reviewer credentials supplied privately. The first request may take about a minute if the free Render service is asleep.
+
 PayScope helps ACME's HR team manage annual base salaries for 10,000 employees across eight countries. HR can compare pay across roles, trace salary changes and export a filtered directory without combining spreadsheets.
 
 [Requirements](REQUIREMENTS.md) · [Architecture](docs/architecture.md) · [Delivery plan](docs/implementation-plan.md) · [AI-assisted development](docs/ai-usage.md) · [Verification](docs/verification.md)
@@ -73,16 +77,17 @@ The [Blueprint](render.yaml) specifies one free Docker web service and one free 
 2. Choose a workspace with an available free database. Confirm that both resources show **Free** and the quoted cost is zero. Stop if Render requires a paid plan.
 3. Enter DEMO_EMAIL and a unique DEMO_PASSWORD of at least 15 characters in Render. Use a dedicated reviewer identity. Render supplies DATABASE_URL and generates JWT_SECRET. Do not upload the local .env.
 4. Apply the Blueprint. Startup runs migrations under a PostgreSQL advisory lock, seeds an empty demo database and creates the reviewer only if missing. Restarts preserve edits. Changing DEMO_PASSWORD does not reset an existing account.
-5. Open the service URL in a private window. Check /health, login, headcount, CSV download, salary revision and logout. Confirm a saved edit persists after restart. Record the verified URL and demo link for submission, and share credentials privately.
+5. Open the service URL in a private window. Check /health, login, headcount, CSV download, salary revision and logout. Confirm a saved edit persists after restart. Share reviewer credentials privately.
 
 Automatic deploys are disabled. Manually deploy the desired revision after review. Free Render web services sleep after inactivity and free PostgreSQL expires after 30 days. Schedule the demo within that window. See [Render free limits](https://render.com/docs/free) and [Blueprint settings](https://render.com/docs/blueprint-spec).
 
 ## Record the walkthrough
 
-Build the frontend first. From the backend directory, run the following with internet access for the optional Playwright dependency and Chromium download.
+Build the frontend first. From the project root in CMD, run the following. If Chromium is already installed in the root .playwright directory, skip the install command.
 
 ```cmd
 set "PLAYWRIGHT_BROWSERS_PATH=%CD%\.playwright"
+cd backend
 uv run --with playwright playwright install chromium
 uv run --with playwright python -m scripts.record_demo
 ```

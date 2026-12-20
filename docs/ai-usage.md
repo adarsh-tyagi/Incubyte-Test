@@ -18,3 +18,25 @@ Codex extracted text from all three pages of the supplied PDF, proposed the prod
 These are design proposals. Phase 1 contains documentation only. Application tests, performance measurements and deployment checks remain pending.
 
 For subsequent phases, record the task or prompt, AI suggestion, changes made during review, verification performed and any remaining limitations. Omit credentials and personal data.
+
+## Phase 2 | Backend foundation
+
+The instruction was "execute phase 2". Codex wrote health and seed tests before implementing the corresponding modules. It used a fixed random seed, a fixed reference date and synthetic market data. The seeder maps generated employee codes to database-assigned IDs so it does not depend on sequence starting values. A non-login actor identifies seeded salary entries.
+
+The first migration contains PostgreSQL DDL compiled from the initial SQLAlchemy models. Early checks ran on SQLite while PyPI and Docker were unavailable. The project owner later verified the PostgreSQL workflow using the [backend instructions](../backend/README.md).
+
+### Local configuration
+
+Codex located the per-user Docker CLI, verified Compose configuration and added Pydantic Settings using cached packages. Compose and the backend share a single ignored root .env file. The integration test requires explicit opt-in and never falls back to the application DATABASE_URL. The Docker engine denied access from the agent session.
+
+### Windows migration fix and verification
+
+Codex reproduced the Alembic import failure. The default path parser split the Windows drive letter and the space in the project folder name. Setting `path_separator = os` in `alembic.ini` preserved the complete backend path. Offline SQL generation then succeeded.
+
+The project owner confirmed revision `0001 (head)`, no pending schema changes and a successful seed of 10,000 employees. All 10 tests passed in 9.73 seconds, including the PostgreSQL upgrade, repeat seed and downgrade test. Starlette emitted one warning about its TestClient adapter.
+
+### Phase 2 cleanup
+
+Codex organized imports, simplified seed data construction and formatted the backend. The health test now uses HTTPX's ASGI transport directly to exercise the endpoint without the deprecated adapter. No dependencies changed.
+
+The lockfile check, Ruff lint and formatting checks passed. With warnings treated as errors, 9 tests passed and the opt-in PostgreSQL test was skipped. The full PostgreSQL run above preceded this cleanup.

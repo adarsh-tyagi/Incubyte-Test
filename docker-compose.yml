@@ -1,0 +1,19 @@
+name: payscope
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: payscope
+      POSTGRES_DB: payscope
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - payscope_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U payscope -d payscope"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+volumes:
+  payscope_data:

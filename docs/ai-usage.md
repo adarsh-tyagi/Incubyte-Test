@@ -70,3 +70,9 @@ The first full export did not reconcile because individual amounts had been roun
 Codex built a React and TypeScript interface for HR sign-in, reporting, filtered export, employee profiles and salary history. The static build uses esbuild and FastAPI, keeping the browser and API on one origin. The interface uses custom CSS and native controls. It keeps tokens in memory and sends the viewed salary ID when submitting a revision. Conflicts offer a reload action.
 
 The npm registry was unreachable. Cached React 18.2, TypeScript 4.9.3, esbuild 0.14.38 and jsdom 16.7 were used for local validation. The manifest targets newer esbuild and jsdom versions. A clean install and lockfile remain pending. An initial simulated browser test caught a missing React import. After correction five frontend tests passed. A separate DOM check ran the built UI against FastAPI with an isolated seeded SQLite database, including login, dashboard, directory, history and logout. Chrome failed to launch, so real browser visual and keyboard checks remain pending. The backend run passed 42 tests with two PostgreSQL tests skipped.
+
+## Phase 5 | Verification and deployment preparation
+
+The owner chose free Render hosting and requested a project-level README. Codex prepared a Docker build, a free-plan Blueprint, an opt-in demo bootstrap and a local walkthrough recorder. The deployment tests initially failed because the bootstrap was missing. The implementation now accepts Render PostgreSQL URLs with the installed psycopg driver and preserves demo accounts on restart.
+
+A clean offline npm install exposed missing integrity metadata for 11 packages. Codex verified cached archives against their recorded hashes and restored the missing entries. Clean installation, tests and build then succeeded. See [verification](verification.md) for results, sample timings and outstanding checks. The repository owner handles all Git operations.

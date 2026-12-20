@@ -38,7 +38,10 @@ class Settings(BaseSettings):
 def database_url() -> URL:
     settings = Settings()
     if settings.database_url:
-        return make_url(settings.database_url.get_secret_value())
+        url = make_url(settings.database_url.get_secret_value())
+        if url.drivername in {"postgres", "postgresql"}:
+            return url.set(drivername="postgresql+psycopg")
+        return url
     return settings.local_url()
 
 

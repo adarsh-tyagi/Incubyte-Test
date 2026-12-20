@@ -25,6 +25,14 @@ class HRUser(Base):
     password_hash: Mapped[str | None]  # Null for the non-login seed actor.
 
 
+class HRSession(Base):
+    __tablename__ = "hr_sessions"
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("hr_users.id"))
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+
+
 class Employee(Base):
     __tablename__ = "employees"
 

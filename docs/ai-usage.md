@@ -40,3 +40,9 @@ The project owner confirmed revision `0001 (head)`, no pending schema changes an
 Codex organized imports, simplified seed data construction and formatted the backend. The health test now uses HTTPX's ASGI transport directly to exercise the endpoint without the deprecated adapter. No dependencies changed.
 
 The lockfile check, Ruff lint and formatting checks passed. With warnings treated as errors, 9 tests passed and the opt-in PostgreSQL test was skipped. The full PostgreSQL run above preceded this cleanup.
+
+## Phase 3A | HR authentication
+
+Codex wrote the endpoint tests first and confirmed that the authentication module was missing. PyPI was unreachable and Argon2 was unavailable locally. The implementation uses Python scrypt with random salts and a versioned hash format. PyJWT signs 30-minute bearer tokens. The active session lookup adds a database read but allows immediate logout without retaining raw tokens.
+
+The login, identity, logout, invalid credential, audit account and expired token checks passed on SQLite. The full local run had 14 passes and one skipped PostgreSQL test. Ruff, lockfile validation and offline migration SQL generation passed. The live database connection timed out, so revision 0002 still needs verification on PostgreSQL.

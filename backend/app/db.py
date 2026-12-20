@@ -1,9 +1,11 @@
+from functools import cache
 from pathlib import Path
 
 from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy import URL, create_engine
 from sqlalchemy.engine import make_url
+from sqlalchemy.orm import Session
 
 
 class Settings(BaseSettings):
@@ -15,6 +17,7 @@ class Settings(BaseSettings):
     )
 
     postgres_password: SecretStr | None = None
+    jwt_secret: SecretStr | None = None
     database_url: SecretStr | None = None
     test_database_url: SecretStr | None = None
     run_local_postgres_tests: bool = False
@@ -39,5 +42,11 @@ def database_url() -> URL:
     return settings.local_url()
 
 
+@cache
 def get_engine():
     return create_engine(database_url(), pool_pre_ping=True)
+
+
+def get_session():
+    with Session(get_engine()) as db:
+        yield db

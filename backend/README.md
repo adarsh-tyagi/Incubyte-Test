@@ -17,6 +17,8 @@ uv sync --locked
 uv run alembic upgrade head
 uv run alembic check
 uv run python -m scripts.seed
+uv run python -m scripts.init_secret
+uv run python -m scripts.create_hr
 uv run pytest -q
 uv run uvicorn app.main:app --reload
 ```
@@ -32,3 +34,9 @@ set "RUN_LOCAL_POSTGRES_TESTS="
 ```
 
 DATABASE_URL overrides the application connection. TEST_DATABASE_URL overrides the local test connection. Use postgresql+psycopg URLs only for explicit external connections. Keep deployment credentials in the hosting environment.
+
+## HR sign-in
+
+Seed before creating the first HR account. The setup script generates a local JWT_SECRET once. The account script prompts for an email and a password of at least 15 characters. Run it once per account. The seed actor cannot sign in.
+
+Open http://127.0.0.1:8000/docs and use POST /api/v1/auth/login with the email and password. Paste the returned access_token into Authorize. GET /api/v1/auth/me returns the account ID and email. POST /api/v1/auth/logout revokes that session. Reusing its token should return HTTP 401. Sessions expire after 30 minutes.
